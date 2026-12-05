@@ -1,7 +1,7 @@
 {
-  "title": "Spatial domain selection and regional expression consistency in colorectal cancer Visium data",
+  "title": "Spatial organization, transcriptional homogeneity, and cellular composition of tumor-adjacent and distant stroma in colorectal cancer",
   "upload_type": "software",
-  "description": "The manuscript main figures now present spatial-domain coverage first, followed by the tissue-retention example and patient-level sampling references. The updated figure generator uses the archived or regenerated source tables. The full original-input workflow has not been validated as one uninterrupted run. Third-party data and software retain their source terms.",
+  "description": "Analysis code, frozen reference inputs and figure and table source data for comparing tumor-adjacent and distant stroma in colorectal cancer Visium sections. The replay starts from original public spatial count matrices and uses archived domain maps and fitted RCTD RNA-mixture weights.",
   "creators": [
     {
       "name": "Zheng, Hongwei",
@@ -16,10 +16,8 @@
     "spatial transcriptomics",
     "colorectal cancer",
     "Visium",
-    "spatial domain identification",
-    "regional expression",
-    "tissue annotation",
-    "known-boundary simulation"
+    "stromal organization",
+    "regional expression"
   ],
   "related_identifiers": [
     {
@@ -28,6 +26,6 @@
       "resource_type": "software"
     }
   ],
-  "version": "1.2.9",
+  "version": "1.3.0",
   "license": "other-open"
 }

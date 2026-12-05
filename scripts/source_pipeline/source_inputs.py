@@ -114,6 +114,7 @@ def section_inputs(section, sources, cache, output, offline, discard_archives):
                 target.hardlink_to(flat / expected['name'])
             except OSError:
                 shutil.copy2(flat / expected['name'], target)
+        verify(target, {'bytes': expected['size_bytes'], 'sha256': expected['sha256']})
     annotation = output / 'annotations' / section['resource'] / ('Pathologist_Annotations_' + sample + '.csv')
     row = {'dataset_id': section['dataset_id'], 'resource': section['resource'],
            'sample_id': sample, 'patient_id': section['patient_id'], 'section_id': section['section_id'],
@@ -188,13 +189,14 @@ def main():
                 manifest.append(job.result())
     manifest.sort(key=lambda row: (row['resource'], row['sample_id']))
     pd.DataFrame(manifest).to_csv(args.output / 'sample_manifest.tsv', sep='\t', index=False)
-    (args.output / 'source_identity.json').write_text(json.dumps({
+    identity_path = args.output / 'source_identity.json'
+    identity_path.write_text(json.dumps({
         'schema_version': 'public_original_input_v1', 'scope': 'Original public count matrices, coordinates, images and tissue annotations',
         'sources_config_sha256': digest(args.config / 'sources.json'),
         'count_manifest_sha256': digest(args.config / 'source_counts_manifest.json'),
         'source_files': files, 'sections': manifest,
         'extracted_files': {p.relative_to(args.output).as_posix(): {'sha256': digest(p), 'bytes': p.stat().st_size}
-                            for p in args.output.rglob('*') if p.is_file()},
+                            for p in args.output.rglob('*') if p.is_file() and p != identity_path},
     }, indent=2) + '\n')
     print(f'Registered original inputs for {len(manifest)} sections')
 

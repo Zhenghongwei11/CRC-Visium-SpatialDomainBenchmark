@@ -1,8 +1,8 @@
 cff-version: 1.2.2
 message: "Please cite the manuscript and the archived software version used."
-title: "Spatial domain selection and regional expression consistency in colorectal cancer Visium data"
+title: "Spatial organization, transcriptional homogeneity, and cellular composition of tumor-adjacent and distant stroma in colorectal cancer"
 type: software
-version: 1.2.9
+version: 1.3.0
 repository-code: "https://github.com/Zhenghongwei11/CRC-Visium-SpatialDomainBenchmark"
 authors:
   - family-names: Zheng

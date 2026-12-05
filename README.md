@@ -1,4 +1,39 @@
-# Regional measurements in colorectal cancer spatial transcriptomics
+# Spatial organization, transcriptional homogeneity, and cellular composition of tumor-adjacent and distant stroma in colorectal cancer
+
+## Reproduce the stromal organization analysis (v1.3.0)
+
+The analysis compares pathologist-annotated stroma near and far from tumor in 22 Visium sections from 12 patients. Seventeen sections from 10 patients meet the criteria for paired near–far comparisons. The analysis reports spatial-domain segregation, spot-level expression similarity and dispersion, similarity to reference tissue and gene-lineage classifications, and neighborhood and cell-mixture diversity.
+
+Use Python 3.13.7. `requirements.txt` pins the analysis and presentation packages. The source download requires Rscript to read the original GSE294385 spot annotations.
+
+```bash
+python3.13 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python scripts/source_pipeline/source_inputs.py --cache raw_cache --output original_inputs --workers 1 --discard-archives
+python scripts/run_crc_stromal_organization.py
+python scripts/build_crc_stromal_tables.py
+python scripts/make_crc_stromal_figures.py
+```
+
+The analysis verifies each original count member against the frozen manifest. For already extracted members in `RESOURCE/SAMPLE/members/` layout, set `CRC_COUNTS_ROOT` to the parent directory and omit the download command. Raw counts require about 1.4 GB; extraction and computation require additional disk space and memory.
+
+The analysis uses previously fitted publication domains, previously fitted seven-group RCTD weights, the deposited Valdeolivas cell2location estimates, and the GSE132465 mean-UMI lineage reference. The latter is a 61,508-cell aggregate and is distinct from the 1,400-cell balanced reference used for fitting RCTD. The published GSE294385 patient assignment is documented in [Liu et al., Table S1, Tab 1](https://ars.els-cdn.com/content/image/1-s2.0-S1535610826002965-mmc2.xlsx). The analysis computes the PCA k-means resolution sweep from counts. Archived domain fitting and RCTD model fitting are outside this replay.
+
+The commands write source tables, five workbooks and six figures under `results/crc_stromal_organization/`. To rebuild only the workbooks and figures from the release source tables, use a fresh checkout and run:
+
+```bash
+mkdir -p results/crc_stromal_organization
+cp -R data/table_inputs/stromal_organization/. results/crc_stromal_organization/
+python scripts/build_crc_stromal_tables.py
+python scripts/make_crc_stromal_figures.py
+```
+
+Baseline maps, spot tables, fixed weights and reference inputs are in `data/reference_inputs/`. The public input locations and expected identities are in `config/source_pipeline/`. Source instruments, data and software retain their original terms. Cite the archived software version and the contributing studies.
+
+## Archived regional comparison workflow (v1.2.9)
+
+The documentation below describes the [v1.2.9 reference workflow](https://github.com/Zhenghongwei11/CRC-Visium-SpatialDomainBenchmark/releases/tag/v1.2.9). Figures and supplement numbers in that workflow refer to that version.
 
 This repository contains code and scientific inputs for examining how spatial domain selection affects regional expression comparisons in colorectal cancer Visium data. The analyses use 22 tissue sections from 12 patients and compare annotated stromal tissue near and farther from tumor. The exploratory four-gene readout comprises TGFB1, CXCL12, ACTA2 and TAGLN.
 
