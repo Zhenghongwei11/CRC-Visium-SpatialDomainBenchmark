@@ -297,7 +297,7 @@ def make_fig3(q3_sim_pat: pd.DataFrame, de_shared: pd.DataFrame) -> None:
     other = ~(near_cons | far_cons)
 
     ax_b.scatter(x[other], y[other], c='#DDDDDD', s=4, alpha=0.45, linewidths=0, rasterized=True)
-    ax_b.scatter(x[cons_unmapped], y[cons_unmapped], c='#888888', s=6, alpha=0.55, linewidths=0, label=f'Unmapped ({int(cons_unmapped.sum())})', rasterized=True)
+    ax_b.scatter(x[cons_unmapped], y[cons_unmapped], c='#888888', s=6, alpha=0.55, linewidths=0, label=f'Unclassified ({int(cons_unmapped.sum())})', rasterized=True)
     ax_b.scatter(x[near_ep], y[near_ep], c=COL_EP, s=8, alpha=0.65, linewidths=0, label=f'Near-up: ep ({int(near_ep.sum())})', rasterized=True)
     ax_b.scatter(x[near_nonep], y[near_nonep], c=COL_NEAR, s=11, alpha=0.9, linewidths=0, label=f'Near-up: non-ep ({int(near_nonep.sum())})', rasterized=True)
     ax_b.scatter(x[far_nonep], y[far_nonep], c=COL_FAR, s=8, alpha=0.75, linewidths=0, label=f'Far-up: non-ep ({int(far_nonep.sum())})', rasterized=True)

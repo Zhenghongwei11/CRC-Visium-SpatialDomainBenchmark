@@ -267,13 +267,19 @@ def main() -> None:
     panels = pd.read_csv(profiles / 'gene_panels.tsv', sep='\t')
     elig_df = pd.read_csv(profiles / 'regional_eligibility.tsv', sep='\t')
 
-    # Single-cell lineage reference (GSE132465) for objective lineage annotation of DE genes
+    # Single-cell lineage reference (GSE132465, 61,508 cells) for objective lineage classification of DE genes
     sc_ref = pd.read_csv(
         lineage_dir / 'GSE132465_STAGE2_known_groups_mean_UMI_per_cell.tsv.gz',
         sep='\t'
     ).set_index('gene_symbol')
-    sc_shares = sc_ref.div(sc_ref.sum(axis=1) + 1e-12, axis=0)
-    sc_shares['top_lineage'] = sc_ref.idxmax(axis=1)
+    sc_row_sum = sc_ref.sum(axis=1)
+    pos_ref = sc_row_sum > 0
+    sc_shares = sc_ref.div(sc_row_sum.where(pos_ref), axis=0)
+    sc_shares['top_lineage'] = pd.Series(
+        np.where(pos_ref, sc_ref.idxmax(axis=1), None),
+        index=sc_ref.index,
+        dtype=object,
+    )
 
     c2l_mean = pd.read_csv(cell2location_dir / 'W_cell_density.csv').set_index('spot_id')
     c2l_mean.columns = [re.sub(r'^mean_spot_factors', '', c) for c in c2l_mean.columns]

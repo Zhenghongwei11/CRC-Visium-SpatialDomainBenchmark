@@ -1,7 +1,7 @@
 {
   "title": "Spatial organization, transcriptional homogeneity, and cellular composition of tumor-adjacent and distant stroma in colorectal cancer",
   "upload_type": "software",
-  "description": "Analysis code, frozen reference inputs and figure and table source data for comparing tumor-adjacent and distant stroma in colorectal cancer Visium sections. The replay starts from original public spatial count matrices and uses archived domain maps and fitted RCTD RNA-mixture weights.",
+  "description": "Analysis code, frozen reference inputs and figure and table source data for comparing tumor-adjacent and distant stroma in colorectal cancer Visium sections. The replay starts from original public spatial count matrices and uses archived domain maps and fitted RCTD RNA-mixture weights. Genes with zero expression in all seven single-cell reference groups remain unclassified.",
   "creators": [
     {
       "name": "Zheng, Hongwei",
@@ -26,6 +26,6 @@
       "resource_type": "software"
     }
   ],
-  "version": "1.3.0",
+  "version": "1.3.1",
   "license": "other-open"
 }
