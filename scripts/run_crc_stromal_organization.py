@@ -21,11 +21,7 @@ from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 RELEASE_INPUTS = ROOT / 'data/reference_inputs/stromal_organization'
-PUBLIC_LAYOUT = RELEASE_INPUTS.is_dir()
-if PUBLIC_LAYOUT:
-    from regional_profiles import counts_for, geometry_for
-else:
-    from run_jbcb_review5_regional_profiles import counts_for, geometry_for
+from regional_profiles import counts_for, geometry_for
 
 OUT_DIR = ROOT / 'results' / 'crc_stromal_organization'
 OUT_TABLES = OUT_DIR / 'tables'
@@ -216,7 +212,7 @@ def domain_segregation_metrics(near_mask: np.ndarray, far_mask: np.ndarray, dom_
 
 
 def equal_umi_thin_section(C_broad, top2k_idx, total_umi, near, far, rng, q_pct: float = 25.0, min_floor: float = 1500.0):
-    """Strict equal-UMI thinning: retain spots >= common UMI floor and thin EVERY kept spot to that exact floor."""
+    """Strict equal-UMI thinning: retain spots >= common UMI floor and thin each retained spot to that expected depth."""
     floor = max(min_floor, float(min(np.percentile(total_umi[near], q_pct), np.percentile(total_umi[far], q_pct))))
     keep_n = near & (total_umi >= floor)
     keep_f = far & (total_umi >= floor)
@@ -249,21 +245,12 @@ def residualize_on_rctd(X_mat: np.ndarray, mask_ok: np.ndarray, W_rctd: np.ndarr
 
 def main() -> None:
     t0 = time.time()
-    if PUBLIC_LAYOUT:
-        manifest_path = ROOT / 'config/source_pipeline/source_counts_manifest.json'
-        profiles = ROOT / 'data/table_inputs/regional_profiles'
-        lineage_dir = RELEASE_INPUTS
-        cell2location_dir = ROOT / 'data/reference_inputs/cell2location'
-        cell2location_keymap = RELEASE_INPUTS / 'VAL_CELL2LOCATION_KEYMAP.tsv'
-        rctd_dir = RELEASE_INPUTS / 'rctd_weights'
-    else:
-        manifest_path = ROOT / 'docs/interface_validation/evidence_strengthening_v1/source_counts_manifest.json'
-        profiles = ROOT / 'results/interface_validation/review5_regional_profiles_v1'
-        lineage_dir = ROOT / 'data/external/interface_validation/crc_reference'
-        cell2location_dir = ROOT / 'data/external/interface_validation/valdeolivas/deconvolution'
-        cell2location_keymap = ROOT / 'docs/interface_validation/review5_20261025/source_qualification/VAL_CELL2LOCATION_KEYMAP.tsv'
-        rctd_dir = ROOT / 'results/interface_validation/review5_rctd_v1/all'
-    manifest = json.loads(manifest_path.read_text())
+    manifest_path = ROOT / 'config/source_pipeline/source_counts_manifest.json'
+    profiles = ROOT / 'data/table_inputs/regional_profiles'
+    lineage_dir = RELEASE_INPUTS
+    cell2location_dir = ROOT / 'data/reference_inputs/cell2location'
+    cell2location_keymap = RELEASE_INPUTS / 'VAL_CELL2LOCATION_KEYMAP.tsv'
+    rctd_dir = RELEASE_INPUTS / 'rctd_weights'
     panels = pd.read_csv(profiles / 'gene_panels.tsv', sep='\t')
     elig_df = pd.read_csv(profiles / 'regional_eligibility.tsv', sep='\t')
 
@@ -745,7 +732,7 @@ def main() -> None:
     q1_res_mk = q1_pat_mk.groupby(['resource', 'method_id', 'K'], as_index=False).median(numeric_only=True)
 
     q2_sec_mk = q2_df.groupby(['resource', 'patient_id', 'sample_id', 'method_id', 'K'], as_index=False).median(numeric_only=True)
-    q2_sec = q2_sec_mk.groupby(['resource', 'patient_id', 'sample_id'], as_index=False).median(numeric_only=True)
+    q2_sec = q2_sec_mk.drop(columns='K').groupby(['resource', 'patient_id', 'sample_id'], as_index=False).median(numeric_only=True)
     q2_pat = q2_sec.groupby(['resource', 'patient_id'], as_index=False).median(numeric_only=True)
     q2_pat_mk = q2_sec_mk.groupby(['resource', 'patient_id', 'method_id', 'K'], as_index=False).median(numeric_only=True)
     q2_res_mk = q2_pat_mk.groupby(['resource', 'method_id', 'K'], as_index=False).median(numeric_only=True)
@@ -794,7 +781,7 @@ def main() -> None:
     de_shared['avg_log2fc'] = 0.5 * (de_shared['val_mean_log2fc'] + de_shared['gse_mean_log2fc'])
     de_shared['avg_rctd_adj'] = 0.5 * (de_shared['val_mean_rctd_adj'] + de_shared['gse_mean_rctd_adj'])
     de_shared = de_shared.merge(
-        sc_shares[['top_lineage', 'epithelial', 'fibroblast_like', 'smooth_muscle_like', 'endothelial', 'immune']],
+        sc_shares[['top_lineage', *RCTD_COLS]],
         left_on='gene_symbol', right_index=True, how='left'
     ).rename(columns={'epithelial': 'sc_epithelial_share', 'top_lineage': 'sc_top_lineage'})
 

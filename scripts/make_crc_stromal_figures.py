@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Figures 1-4 and S1-S2 for spatial organization of CRC stroma."""
+"""Generate Figures 1-4 and S1-S3 for spatial organization of CRC stroma."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -41,7 +41,7 @@ COL_OTHER = '#DDDDDD'
 COL_VAL = '#009E73'
 COL_GSE = '#CC79A7'
 COL_EP = '#E69F00'
-DOM_PALETTE = ['#1b9e77', '#d95f02', '#7570b3', '#e7298a', '#66a61e', '#e6ab02', '#a6761d', '#666666']
+DOM_PALETTE = ['#43867D', '#9E799E', '#67509B', '#BFA44B', '#708B3B', '#944753', '#a6761d', '#666666']
 
 METHOD_LABELS = {
     'M0_expr_kmeans': 'Expr k-means',
@@ -83,7 +83,7 @@ def plot_spatial_panel(ax, df: pd.DataFrame, col: str, title: str, is_domain: bo
         ]:
             m = df[col].eq(grp).to_numpy()
             if m.any():
-                ax.scatter(x[m], y[m], c=c, s=s, linewidths=0, zorder=z, rasterized=True)
+                ax.scatter(x[m], y[m], c=c, s=s, marker='s' if grp == 'far' else 'o', linewidths=0, zorder=z, rasterized=True)
     else:
         vals = df[col].dropna().unique()
         for i, v in enumerate(sorted(vals)):
@@ -105,14 +105,15 @@ def make_fig1(q1_pat_mk: pd.DataFrame) -> None:
     ax_a1 = fig.add_subplot(sub_gs[0, 0])
     ax_a2 = fig.add_subplot(sub_gs[0, 1])
     c_a9 = pd.read_csv(CACHE_DIR / 'SN124_A938797_Rep2_spatial_cache.tsv.gz', sep='\t')
-    plot_spatial_panel(ax_a1, c_a9, 'band', 'A. SN124_A938797_Rep2\nAnatomical bands', is_domain=False)
+    plot_spatial_panel(ax_a1, c_a9, 'band', 'A. A938797 Rep2\nAnatomical bands', is_domain=False)
     plot_spatial_panel(ax_a2, c_a9, 'M5_stagate_official_K6', 'STAGATE (K = 6)\ndomains', is_domain=True)
     leg_a = [
         Line2D([0], [0], marker='o', color='w', markerfacecolor=COL_TUMOR, markersize=5, label='Tumor'),
-        Line2D([0], [0], marker='o', color='w', markerfacecolor=COL_NEAR, markersize=5, label='Near stroma'),
-        Line2D([0], [0], marker='o', color='w', markerfacecolor=COL_FAR, markersize=5, label='Far stroma'),
+        Line2D([0], [0], marker='o', color='w', markerfacecolor=COL_NEAR, markersize=5, label='Near'),
+        Line2D([0], [0], marker='s', color='w', markerfacecolor=COL_FAR, markersize=5, label='Far'),
     ]
-    ax_a1.legend(handles=leg_a, loc='lower left', frameon=True, framealpha=0.9, fontsize=6.5, handletextpad=0.3)
+    ax_a1.legend(handles=leg_a, loc='upper center', bbox_to_anchor=(0.5, -0.02),
+                 ncol=3, columnspacing=.7, frameon=False, fontsize=6.5, handletextpad=0.3)
 
     ax_b = fig.add_subplot(gs[0, 1])
     c_a4 = pd.read_csv(CACHE_DIR / 'SN048_A416371_Rep1_spatial_cache.tsv.gz', sep='\t')
@@ -127,6 +128,12 @@ def make_fig1(q1_pat_mk: pd.DataFrame) -> None:
         ct['near_pct'] = ct['near'] / ct['near'].sum() * 100
         ct['far_pct'] = ct['far'] / ct['far'].sum() * 100
         ct = ct.sort_values('near_pct', ascending=False)
+        if label == 'A938797 Rep2':
+            palette = dict(zip(sorted(cdf.M5_stagate_official_K6.dropna().unique()), DOM_PALETTE))
+            ax_a2.legend(handles=[Line2D([],[],marker='o',ls='',color=palette[v],
+                                  markersize=5,label=f'D{i+1}') for i,v in enumerate(ct.index)],
+                          loc='upper center',bbox_to_anchor=(.5,-.02),ncol=4,frameon=False,
+                          columnspacing=.6,handletextpad=.2,fontsize=6.5)
         for idx_d, (_, row) in enumerate(ct.iterrows()):
             bars_data.append((label, f'D{idx_d + 1}', row['near_pct'], row['far_pct']))
     bdf = pd.DataFrame(bars_data, columns=['section', 'dom', 'near_pct', 'far_pct'])
@@ -135,7 +142,7 @@ def make_fig1(q1_pat_mk: pd.DataFrame) -> None:
     xpos = np.arange(len(bdf)) + gap
     w = 0.36
     ax_b.bar(xpos - w / 2, bdf['near_pct'], width=w, color=COL_NEAR, label='Near stroma (% of band)')
-    ax_b.bar(xpos + w / 2, bdf['far_pct'], width=w, color=COL_FAR, label='Far stroma (% of band)')
+    ax_b.bar(xpos + w / 2, bdf['far_pct'], width=w, color=COL_FAR, edgecolor='white', linewidth=0.25, hatch='///', label='Far stroma (% of band)')
     ax_b.axvline(sec_breaks[1] + 0.1, color='#999999', linestyle='--', linewidth=0.8)
     ax_b.set_xticks(xpos)
     ax_b.set_xticklabels(bdf['dom'], fontsize=7.5)
@@ -166,7 +173,8 @@ def make_fig1(q1_pat_mk: pd.DataFrame) -> None:
         Line2D([0], [0], marker='o', color='w', markerfacecolor=COL_VAL, markeredgecolor='k', markersize=6.5, label='Valdeolivas (n = 5)'),
         Line2D([0], [0], marker='s', color='w', markerfacecolor=COL_GSE, markeredgecolor='k', markersize=6.5, label='GSE294385 (n = 5)'),
     ]
-    ax_c.legend(handles=leg_c, loc='lower right', frameon=True, framealpha=0.92)
+    ax_c.legend(handles=leg_c, loc='upper center', bbox_to_anchor=(0.5, -0.15),
+                ncol=2, frameon=False)
 
     ax_d = fig.add_subplot(gs[1, 1])
     k_df = q1_pat_mk[q1_pat_mk['method_id'].eq('pca_kmeans_sweep')].copy()
@@ -188,16 +196,18 @@ def make_fig1(q1_pat_mk: pd.DataFrame) -> None:
 
 
 def make_fig2(s1_df: pd.DataFrame, q2_pat: pd.DataFrame) -> None:
-    fig, axes = plt.subplots(1, 3, figsize=(12.6, 4.3))
+    fig, axes = plt.subplots(1, 3, figsize=(12.6, 4.3),
+                             gridspec_kw={'width_ratios': [1.28, 1, 1]})
     plt.subplots_adjust(wspace=0.40)
 
     # Panel A: Pearson correlation difference (Near - Far) raw vs strict equal-UMI
     ax = axes[0]
     metrics_a = [
         ('diff_corr_overall_raw', 'Overall\n(raw)'),
+        ('diff_corr_overall_eq', 'Overall\n(eq-UMI)'),
         ('diff_corr_cross_raw', 'Cross-dom\n(raw)'),
-        ('diff_corr_cross_eq', 'Cross-dom\n(equal-UMI)'),
-        ('diff_corr_distmatched_eq', 'Dist-matched\n(equal-UMI)'),
+        ('diff_corr_cross_eq', 'Cross-dom\n(eq-UMI)'),
+        ('diff_corr_distmatched_eq', 'Dist-matched\n(eq-UMI)'),
     ]
     for xi, (col, _) in enumerate(metrics_a):
         for res, rcol, off, mk in [('Valdeolivas', COL_VAL, -0.15, 'o'), ('GSE294385', COL_GSE, 0.15, 's')]:
@@ -208,7 +218,7 @@ def make_fig2(s1_df: pd.DataFrame, q2_pat: pd.DataFrame) -> None:
     ax.set_xticks(range(len(metrics_a)))
     ax.set_xticklabels([m[1] for m in metrics_a], fontsize=7.2)
     ax.set_ylabel('Near − Far median Pearson r')
-    ax.set_title('A. Similarity collapses under equal-UMI')
+    ax.set_title('A. Correlation before and after thinning')
 
     # Panel B: Cross-domain Euclidean dispersion (Far - Near): raw -> strict equal-UMI -> equal-UMI + RCTD
     ax = axes[1]
@@ -246,7 +256,7 @@ def make_fig2(s1_df: pd.DataFrame, q2_pat: pd.DataFrame) -> None:
     ax.set_xlabel('log2(Near / Far median UMI)')
     ax.set_ylabel('Near − Far RCTD epithelial share')
     ax.set_title('C. Depth & epithelial imbalance')
-    ax.legend(loc='lower right', frameon=True, framealpha=0.92)
+    ax.legend(loc='upper center', bbox_to_anchor=(0.5, -0.17), frameon=False)
 
     save_fig(fig, 'figure2')
 
@@ -353,7 +363,7 @@ def make_fig3(q3_sim_pat: pd.DataFrame, de_shared: pd.DataFrame) -> None:
     ax_c.invert_yaxis()
     ax_c.set_xlabel('RCTD-adjusted Near − Far (log1p-CP10K)')
     ax_c.set_title('C. Non-epithelial stromal programs')
-    ax_c.legend(loc='lower right', frameon=True, framealpha=0.92, fontsize=6.8)
+    ax_c.legend(loc='upper left', frameon=True, framealpha=0.92, fontsize=6.8)
 
     save_fig(fig, 'figure3')
 
@@ -393,7 +403,7 @@ def make_fig4(q4_pat: pd.DataFrame, q2_pat: pd.DataFrame) -> None:
         ax.plot([2.25, 3.25], [r['band_rctd_disp_near'], r['band_rctd_disp_far']], color=COL_GSE, alpha=0.60, linewidth=1.2)
         ax.scatter([2.25, 3.25], [r['band_rctd_disp_near'], r['band_rctd_disp_far']], color=COL_GSE, marker='s', s=30, edgecolor='k', linewidth=0.5, zorder=4)
     ax.set_xticks([0, 1, 2.1, 3.1])
-    ax.set_xticklabels(['Near\n(36-sub c2l)', 'Far\n(36-sub c2l)', 'Near\n(7-grp RCTD)', 'Far\n(7-grp RCTD)'])
+    ax.set_xticklabels(['Near\n(cell2location\n36 subtypes)', 'Far\n(cell2location\n36 subtypes)', 'Near\n(RCTD\n7 groups)', 'Far\n(RCTD\n7 groups)'])
     ax.set_ylabel('Mean pairwise L1 composition distance')
     ax.set_title('B. Spot cellular mixture dispersion')
     ax.legend(handles=leg_p, loc='lower left', frameon=True, framealpha=0.92)
@@ -412,15 +422,15 @@ def make_fig4(q4_pat: pd.DataFrame, q2_pat: pd.DataFrame) -> None:
     ax.set_xticks([0, 1])
     ax.set_xticklabels(['2-ring non-tumor\nlabel entropy', '2-ring RCTD\ndispersion'])
     ax.set_xlim(-0.5, 1.5)
-    ax.set_ylabel('Spearman rho vs. equal-UMI spread')
+    ax.set_ylabel('Spearman ρ with equal-UMI spread')
     ax.set_title('C. Neighborhood diversity vs. equal-UMI spread')
 
     # Panel D: Equal-UMI & physical-distance-matched dispersion (Far - Near)
     ax = axes[1, 1]
     cols_d = [
-        ('diff_dist_overall_eq', 'Equal-UMI\n(all pairs)'),
-        ('diff_dist_distmatched_eq', 'Equal-UMI\n(dist-matched)'),
-        ('diff_dist_distmatched_eq_rctd', 'Eq-UMI + RCTD\n(dist-matched)'),
+        ('diff_dist_overall_eq', 'Equal UMI\n(all pairs)'),
+        ('diff_dist_distmatched_eq', 'Equal UMI\n(distance matched)'),
+        ('diff_dist_distmatched_eq_rctd', 'Equal UMI + RCTD\n(distance matched)'),
     ]
     for res, rcol, off, mk in [('Valdeolivas', COL_VAL, -0.14, 'o'), ('GSE294385', COL_GSE, 0.14, 's')]:
         sub = q2_pat[q2_pat['resource'] == res]
@@ -436,14 +446,14 @@ def make_fig4(q4_pat: pd.DataFrame, q2_pat: pd.DataFrame) -> None:
     ax.set_xticklabels([c[1] for c in cols_d], fontsize=7.2)
     ax.set_ylabel('Far − Near median Euclidean distance')
     ax.set_title('D. Dispersion at matched depth & distance')
-    ax.legend(loc='lower right', frameon=True, framealpha=0.92)
+    ax.legend(loc='center right', frameon=True, framealpha=0.92)
 
     save_fig(fig, 'figure4')
 
 
 def make_figS1(q1_pat_mk: pd.DataFrame) -> None:
-    fig = plt.figure(figsize=(12.2, 7.6))
-    gs = fig.add_gridspec(2, 3, height_ratios=[1.0, 1.0], hspace=0.40, wspace=0.34)
+    fig = plt.figure(figsize=(12.2, 7.4))
+    gs = fig.add_gridspec(2, 3, height_ratios=[0.6, 1.3], hspace=0.38, wspace=0.36)
 
     for col_i, (sid, title_s) in enumerate([
         ('SN048_A416371_Rep1', 'Valdeolivas A416371 Rep1'),
@@ -463,24 +473,33 @@ def make_figS1(q1_pat_mk: pd.DataFrame) -> None:
     base_meths = ['M5_stagate_official', 'M0_expr_kmeans', 'M1_spatial_concat_kmeans', 'M6_bayesspace_official', 'M4_spagcn_official', 'M2_spatial_ward', 'M3_spatial_leiden']
     sub = q1_pat_mk[q1_pat_mk['method_id'].isin(base_meths) & q1_pat_mk['K'].isin([4, 6])]
     for idx_m, (metric, xlabel, panel_title) in enumerate([
-        ('nmi', 'Normalized mutual information (NMI)', 'NMI across methods (K = 4, 6)'),
-        ('cramers_v', "Cramer's V", "Cramer's V across methods (K = 4, 6)"),
+        ('nmi', 'Normalized mutual information (NMI)', 'NMI across methods'),
+        ('cramers_v', "Cramér’s V", "Cramér’s V across methods"),
         ('near_in_mixed_dom', 'Fraction of near spots in mixed domains', 'Near spots in mixed domains'),
     ]):
         ax = fig.add_subplot(gs[1, idx_m])
-        for i, m in enumerate(base_meths):
-            for res, rcol, off, mk in [('Valdeolivas', COL_VAL, -0.15, 'o'), ('GSE294385', COL_GSE, 0.15, 's')]:
-                vals = sub[(sub['method_id'] == m) & (sub['resource'] == res)][metric].dropna().to_numpy()
-                if len(vals) == 0:
-                    continue
-                ax.scatter(vals, np.full_like(vals, i + off), color=rcol, alpha=0.4, s=18, marker=mk, linewidths=0)
-                ax.scatter([np.median(vals)], [i + off], color=rcol, edgecolor='k', s=46, marker=mk, zorder=5, linewidth=0.7)
-        ax.set_yticks(range(len(base_meths)))
-        ax.set_yticklabels([METHOD_LABELS[m] for m in base_meths] if idx_m == 0 else [])
-        ax.invert_yaxis()
+        centers, names = [], []
+        for i,m in enumerate(base_meths):
+            if i:
+                ax.axhline(2*i-.5,lw=.55,color='#e0e0e0',zorder=0)
+            for k in (4,6):
+                y = 2*i+int(k==6)
+                centers.append(y)
+                names.append((METHOD_LABELS[m]+'  ' if idx_m==0 and k==4 else '')+f'K = {k}')
+                for res,col,off,mk in [('Valdeolivas',COL_VAL,-.18,'o'),('GSE294385',COL_GSE,.18,'s')]:
+                    vals=sub.loc[(sub.method_id==m)&(sub.resource==res)&(sub.K==k),metric].dropna()
+                    if vals.empty:
+                        continue
+                    ax.scatter(vals,np.full(len(vals),y+off),color=col,alpha=.46,s=12,marker=mk,linewidths=0)
+                    ax.scatter(np.median(vals),y+off,color=col,edgecolor='k',s=28,marker=mk,zorder=5,linewidths=.65)
+        ax.set_yticks(centers,names,fontsize=7.1)
+        ax.set_ylim(len(names)-.5,-.5)
         ax.set_xlabel(xlabel)
         ax.set_title(panel_title)
-
+    for ypos,group in [(.617,[('o',COL_NEAR,'Near stroma'),('s',COL_FAR,'Far stroma'),('o',COL_TUMOR,'Tumor')]),
+                       (.025,[('o',COL_VAL,'Valdeolivas'),('s',COL_GSE,'GSE294385')])]:
+        fig.legend(handles=[Line2D([],[],marker=m,color=col,ls='',label=t) for m,col,t in group],
+                   loc='center',bbox_to_anchor=(.5,ypos),ncol=len(group),frameon=False,fontsize=8.5)
     save_fig(fig, 'figureS1')
 
 
@@ -542,6 +561,70 @@ def make_figS2(q2_pat: pd.DataFrame) -> None:
     save_fig(fig, 'figureS2')
 
 
+def make_figS3():
+    def read(name):
+        return pd.read_csv(RES_DIR / f'variation_{name}.tsv', sep='\t')
+
+    dp, sp, ss = map(read, ['depth_patients','spread_patients','spread_sections'])
+    fig,grid=plt.subplots(2,2,figsize=(11.8,8.6),gridspec_kw={'height_ratios':[1,1.22]})
+    fig.subplots_adjust(hspace=.39,wspace=.27,bottom=.2,left=.08,right=.985,top=.95)
+    keys=[('Valdeolivas',COL_VAL,'o'),('GSE294385',COL_GSE,'s')]
+    a,b,c,d=grid.flat
+    for ax,title,null in zip(grid.flat,['A. UMI count and epithelial RNA share',
+             'B. Near-to-far UMI ratio','C. Residual dispersion by section',
+             'D. Absolute deviations and residual radius'],[0,1,0,0]):
+        ax.set_title(title,pad=9)
+        ax.axhline(null,lw=.85,color='#676e73',ls='--',zorder=0)
+    ticks,labels=[],[]
+    for j,(group,col,mk) in enumerate(keys):
+        for ax,columns in [(a,['rho_near','rho_far']),
+                      (b,['geomean_ratio_raw','geomean_ratio_epithelial','geomean_ratio_mixture'])]:
+            xx=np.arange(len(columns))+(j-.5)*.28
+            series=dp.loc[dp.resource==group,columns]
+            for values in series.values:
+                ax.plot(xx,values,marker=mk,ms=5,color=col,alpha=.52,lw=1)
+            ax.scatter(xx,series.median(),s=56,color=col,edgecolor='black',marker=mk,lw=.85,zorder=4)
+            ax.set_xlim(-.48,len(columns)-.52)
+        section=ss.loc[ss.resource==group].sort_values(['patient_id','sample_id'])
+        xx=np.arange(len(section))+j*10
+        ticks.extend(xx)
+        for row in section.itertuples():
+            if j:
+                labels.append(row.patient_id.replace('Patient','P')+' / '+row.sample_id)
+            else:
+                labels.append(row.patient_id+' / '+row.sample_id.split('_')[2])
+        c.scatter(xx,section.diff_dist_overall_eq_rctd,color=col,marker=mk,s=33,zorder=3)
+        idx=section.sample_id.eq('M-ST-30').to_numpy()
+        if idx.any():
+            c.annotate('M-ST-30',xy=(xx[idx][0],section.diff_dist_overall_eq_rctd.values[idx][0]),
+                       xytext=(-8,16),textcoords='offset points',ha='center',fontsize=8,weight='bold',
+                       arrowprops=dict(arrowstyle='-',lw=.8,color='#555555'))
+        for i,name in enumerate(['epithelial','immune','collagen','fibroblast']):
+            for k,band in enumerate(['near','far']):
+                values=sp.loc[sp.resource==group,f'{name}_rho_{band}'].dropna()
+                pos=2.55*i+k+(j-.5)*.37
+                d.scatter(pos+np.linspace(-.11,.11,len(values)),values,color=col,marker=mk,s=23,alpha=.75,lw=0)
+                d.hlines(values.median(),pos-.155,pos+.155,color='black',lw=1.6,zorder=4)
+    a.set_xticks([0,1],['Near','Far'])
+    a.set_ylabel('Within-band Spearman ρ')
+    b.set_xticks([0,1,2],['Unadjusted','Epithelial share','Six RNA shares'])
+    b.set_ylabel('Geometric mean UMI ratio')
+    c.set_xticks(ticks,labels,rotation=70,ha='right',fontsize=7.3)
+    c.set_ylabel('Median residual distance (far − near)')
+    c.set_ylim(-3.45,.64)
+    c.axvline(9,color='#cccccc',lw=.8)
+    d.set_ylabel('Within-band Spearman ρ')
+    d.set_xticks([2.55*i+k for i in range(4) for k in range(2)],['Near','Far']*4)
+    for i,lab in enumerate(['Epithelial','Immune','Collagen','FAP / THBS2']):
+        d.text(2.55*i+.5,-.13,lab,transform=d.get_xaxis_transform(),ha='center',fontsize=8.3,weight='bold')
+        if i<3:
+            d.axvline(2.55*i+1.775,lw=.7,color='#dddddd',zorder=0)
+    fig.legend(handles=[Line2D([],[],marker=m,ls='',color=col,label=g) for g,col,m in keys]+
+               [Line2D([],[],color='black',lw=1.6,label='Median in D')],
+               loc='lower center',bbox_to_anchor=(.5,.015),frameon=False,ncol=3,fontsize=9)
+    save_fig(fig, 'figureS3')
+
+
 def main() -> None:
     s1_df = pd.read_csv(RES_DIR / 's1_sections_qc_rctd.tsv', sep='\t')
     q1_pat_mk = pd.read_csv(RES_DIR / 'q1_patient_method_k.tsv', sep='\t')
@@ -556,7 +639,8 @@ def main() -> None:
     make_fig4(q4_pat, q2_pat)
     make_figS1(q1_pat_mk)
     make_figS2(q2_pat)
-    print('Generated figure1-figure4 and figureS1-figureS2 in', FIG_DIR)
+    make_figS3()
+    print('Generated figure1-figure4 and figureS1-figureS3 in', FIG_DIR)
 
 
 if __name__ == '__main__':

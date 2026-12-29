@@ -1,10 +1,12 @@
 # Spatial organization, transcriptional homogeneity, and cellular composition of tumor-adjacent and distant stroma in colorectal cancer
 
-## Reproduce the stromal organization analysis (v1.3.1)
+## Reproduce the stromal organization analysis (v1.4.0)
 
 The analysis compares pathologist-annotated stroma near and far from tumor in 22 Visium sections from 12 patients. Seventeen sections from 10 patients meet the criteria for paired near–far comparisons. The analysis reports spatial-domain segregation, spot-level expression similarity and dispersion, similarity to reference tissue and gene-lineage classifications, and neighborhood and cell-mixture diversity.
 
-Use Python 3.13.7. `requirements.txt` pins the analysis and presentation packages. The source download requires Rscript to read the original GSE294385 spot annotations.
+The [variation analysis](VARIATION.md) examines UMI yield, residual dispersion, regression leverage, gene detection, and stromal programs. See the [table guide](TABLES.md) for workbook contents.
+
+Use Python 3.13.7 with assertions enabled. `requirements.txt` pins the analysis and presentation packages. The source download requires Rscript to read the original GSE294385 spot annotations.
 
 ```bash
 python3.13 -m venv .venv
@@ -12,6 +14,7 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 python scripts/source_pipeline/source_inputs.py --cache raw_cache --output original_inputs --workers 1 --discard-archives
 python scripts/run_crc_stromal_organization.py
+python scripts/analyze_crc_stromal_variation.py
 python scripts/build_crc_stromal_tables.py
 python scripts/make_crc_stromal_figures.py
 ```
@@ -20,7 +23,7 @@ The analysis verifies each original count member against the frozen manifest. Fo
 
 The analysis uses previously fitted publication domains, previously fitted seven-group RCTD weights, the deposited Valdeolivas cell2location estimates, and the GSE132465 mean-UMI lineage reference. The latter is a 61,508-cell aggregate and is distinct from the 1,400-cell balanced reference used for fitting RCTD. Genes with zero expression across all seven reference groups remain unclassified. The published GSE294385 patient assignment is documented in [Liu et al., Table S1, Tab 1](https://ars.els-cdn.com/content/image/1-s2.0-S1535610826002965-mmc2.xlsx). The analysis computes the PCA k-means resolution sweep from counts. Archived domain fitting and RCTD model fitting are outside this replay.
 
-The commands write source tables, five workbooks and six figures under `results/crc_stromal_organization/`. To rebuild only the workbooks and figures from the release source tables, use a fresh checkout and run:
+The commands write 22 source tables, five workbooks with column dictionaries, and seven figures under `results/crc_stromal_organization/`. To rebuild only the workbooks and figures from the release source tables, use a fresh checkout and run:
 
 ```bash
 mkdir -p results/crc_stromal_organization
